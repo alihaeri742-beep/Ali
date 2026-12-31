@@ -2,6 +2,8 @@
 export const ENCRYPTED_MIME = "application/vnd.filespace.encrypted";
 const MAGIC = new Uint8Array([70, 83, 69, 49]); // FSE1
 const PBKDF2_ITERATIONS = 600000;
+// One shared salt makes the same vault passphrase produce the same key for authorized accounts.
+const SHARED_SALT = new TextEncoder().encode("FILESPACE-SHARED-VAULT-SALT-v1");
 const CHECK_TEXT = "FILE-SPACE-VAULT-CHECK-v1";
 
 function toBase64(bytes) {
@@ -32,16 +34,16 @@ export async function setupOrUnlockVault(supabase, user, passphrase, confirmatio
   if (!passphrase) throw new Error("رمز اصلی را وارد کن.");
   const existing = user?.user_metadata?.filespace_crypto;
   if (!existing) {
-    if (passphrase.length < 12) throw new Error("برای رمز اصلی حداقل ۱۲ نویسه انتخاب کن.");
+    if (passphrase.length < 16) throw new Error("برای رمز اصلی حداقل ۱۶ نویسه انتخاب کن.");
     if (passphrase !== confirmation) throw new Error("تکرار رمز اصلی با رمز اول یکسان نیست.");
-    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const salt = SHARED_SALT;
     const key = await deriveKey(passphrase, salt);
     const checkIv = crypto.getRandomValues(new Uint8Array(12));
     const check = new Uint8Array(await crypto.subtle.encrypt(
       { name: "AES-GCM", iv: checkIv }, key, new TextEncoder().encode(CHECK_TEXT)
     ));
     const config = {
-      version: 1,
+      version: 2,
       salt: toBase64(salt),
       checkIv: toBase64(checkIv),
       check: toBase64(check)
@@ -51,7 +53,7 @@ export async function setupOrUnlockVault(supabase, user, passphrase, confirmatio
     if (error) throw error;
     return { key, user: data?.user || user, created: true };
   }
-  if (existing.version !== 1 || !existing.salt || !existing.checkIv || !existing.check) {
+  if (![1, 2].includes(existing.version) || !existing.salt || !existing.checkIv || !existing.check) {
     throw new Error("تنظیمات رمزگذاری قابل شناسایی نیست.");
   }
   const key = await deriveKey(passphrase, fromBase64(existing.salt));
