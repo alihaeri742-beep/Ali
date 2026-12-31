@@ -74,7 +74,7 @@ dialog.auth-panel{margin:auto}
  .sidebar{position:fixed;left:0;top:0;width:260px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 50px #0007}
  .app-shell:not(.sidebar-collapsed) .sidebar{transform:translateX(0)}
  .main-area{grid-column:1}
- .app-shell:not(.sidebar-collapsed)::after{content:"";position:fixed;inset:0;background:#0008;z-index:4}
+ .app-shell.mobile-sidebar-open::after{content:"";position:fixed;inset:0;background:#0008;z-index:4}
  .sidebar{z-index:6}
  .composer-wrap{left:12px;right:12px;bottom:12px}
  .file-composer{border-radius:19px;min-height:68px;padding:9px}
