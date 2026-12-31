@@ -57,8 +57,7 @@ async function uploadObjectWithProgress(file,objectPath,accessToken,onProgress){
   xhr.setRequestHeader("apikey",cfg.key);
   xhr.setRequestHeader("Authorization","Bearer "+accessToken);
   xhr.setRequestHeader("x-upsert","false");
-  xhr.setRequestHeader("Content-Type",file.type||"application/octet-stream");
-  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded,file.size)};
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.min(e.loaded,file.size),file.size)};
   xhr.onload=()=>{
    if(xhr.status>=200&&xhr.status<300){onProgress(file.size,file.size);resolve();return}
    let message=xhr.responseText||("HTTP "+xhr.status);
@@ -68,7 +67,10 @@ async function uploadObjectWithProgress(file,objectPath,accessToken,onProgress){
   xhr.onerror=()=>reject(new Error("ارتباط شبکه هنگام ارسال فایل قطع شد."));
   xhr.onabort=()=>reject(new Error("ارسال فایل لغو شد."));
   xhr.ontimeout=()=>reject(new Error("مهلت ارسال فایل تمام شد."));
-  xhr.send(file);
+  const form=new FormData();
+  form.append("cacheControl","3600");
+  form.append("file",file,file.name);
+  xhr.send(form);
  });
 }
 async function uploadFiles(fileList){
