@@ -58,4 +58,45 @@ $("quickDropZone").addEventListener("dragover",e=>{e.preventDefault();$("quickDr
 $("quickDropZone").addEventListener("dragleave",()=>$("quickDropZone").classList.remove("dragging"));
 $("quickDropZone").addEventListener("drop",e=>{e.preventDefault();$("quickDropZone").classList.remove("dragging");if(!activeFolder){setMessage("authMessage","ابتدا پوشهٔ مقصد را باز کن.",true);return}uploadFiles(e.dataTransfer.files)});
 
+
+async function sha256Hex(value){
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+ return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function makeIntegrationKey(){
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+ return "fs_"+btoa(String.fromCharCode(...bytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+}
+$("createIntegrationKeyBtn").addEventListener("click",async()=>{
+ if(!currentUser||!supabase){setMessage("integrationMessage","اول وارد حساب فضای فایل شو.",true);return}
+ const btn=$("createIntegrationKeyBtn");btn.disabled=true;
+ try{
+  const key=makeIntegrationKey(),tokenHash=await sha256Hex(key);
+  const {error}=await supabase.from("integration_tokens").insert({
+   user_id:currentUser.id,token_hash:tokenHash,token_hint:key.slice(-6)
+  });
+  if(error)throw error;
+  $("integrationKeyOutput").value=key;
+  $("integrationKeyOutput").type="password";
+  setMessage("integrationMessage","کلید ساخته شد. این مقدار فقط همین حالا نمایش داده می‌شود؛ آن را برای اتصال ابزار نگه دار.");
+ }catch(err){setMessage("integrationMessage","ساخت کلید ناموفق بود: "+(err?.message||"خطای نامشخص"),true)}
+ finally{btn.disabled=false}
+});
+$("revokeIntegrationKeysBtn").addEventListener("click",async()=>{
+ if(!currentUser||!supabase){setMessage("integrationMessage","ابتدا وارد حساب شو.",true);return}
+ if(!confirm("همه کلیدهای اتصال ChatGPT لغو شوند؟"))return;
+ const {error}=await supabase.from("integration_tokens").update({revoked_at:new Date().toISOString()}).eq("user_id",currentUser.id).is("revoked_at",null);
+ if(error){setMessage("integrationMessage",error.message,true);return}
+ $("integrationKeyOutput").value="";
+ setMessage("integrationMessage","همه کلیدهای فعال لغو شدند.");
+});
+$("showIntegrationKeyBtn").addEventListener("click",()=>{
+ const el=$("integrationKeyOutput");el.type=el.type==="password"?"text":"password";
+});
+$("copyIntegrationKeyBtn").addEventListener("click",async()=>{
+ const key=$("integrationKeyOutput").value;if(!key){setMessage("integrationMessage","اول یک کلید اتصال بساز.",true);return}
+ try{await navigator.clipboard.writeText(key);setMessage("integrationMessage","کلید اتصال کپی شد. آن را فقط در فرم امن اتصال ابزار وارد کن.")}
+ catch{setMessage("integrationMessage","کپی خودکار در دسترس نیست؛ کلید را انتخاب و کپی کن.",true)}
+});
+
 syncSession();
