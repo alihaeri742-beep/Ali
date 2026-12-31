@@ -50,20 +50,46 @@ async function syncFile(file,quiet=false){
 }
 async function uploadFiles(fileList){
  if(!activeFolder||!fileList?.length)return;
- const files=[...fileList];let done=0,syncFailed=0;
- for(const file of files){try{
-  setMessage("folderMessage","در حال بارگذاری "+file.name+" ("+(done+1)+"/"+files.length+")…");
-  const objectPath="shared/"+activeFolder.id+"/"+crypto.randomUUID()+"-"+safeName(file.name);
-  const {error:upErr}=await supabase.storage.from(BUCKET).upload(objectPath,file,{cacheControl:"3600",upsert:false,contentType:file.type||"application/octet-stream"});
-  if(upErr)throw upErr;
-  const {data:created,error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص",github_sync_status:"pending"}).select("id").single();
-  if(dbErr){await supabase.storage.from(BUCKET).remove([objectPath]);throw dbErr}
-  done++;if(!await syncFile({id:created.id,file_name:file.name},true))syncFailed++;
- }catch(err){setMessage("folderMessage","بارگذاری "+file.name+" ناموفق بود: "+(err?.message||"خطای نامشخص"),true)}}
+ if(!supabase||!currentUser){setMessage("folderMessage","نشست ورود معتبر نیست؛ دوباره وارد حساب شو.",true);return}
+ const files=[...fileList];let done=0,syncFailed=0,failed=0;
+ for(const file of files){
+  let stage="آماده‌سازی";
+  let objectPath="";
+  try{
+   if(!(file instanceof File)||file.size<0)throw new Error("فایل انتخاب‌شده معتبر نیست.");
+   stage="ارسال به Supabase";
+   setMessage("folderMessage","در حال ارسال "+file.name+" ("+(done+failed+1)+"/"+files.length+") · "+fmtBytes(file.size)+"…");
+   objectPath="shared/"+activeFolder.id+"/"+crypto.randomUUID()+"-"+safeName(file.name);
+   let upErr=null;
+   for(let attempt=1;attempt<=2;attempt++){
+    const result=await supabase.storage.from(BUCKET).upload(objectPath,file,{cacheControl:"3600",upsert:false,contentType:file.type||"application/octet-stream"});
+    upErr=result.error||null;
+    if(!upErr)break;
+    const msg=String(upErr.message||"");
+    if(attempt===2||(!/network|fetch|timeout|temporar|503|502/i.test(msg)))break;
+    await new Promise(resolve=>setTimeout(resolve,1200));
+   }
+   if(upErr)throw new Error("Supabase Storage: "+(upErr.message||"خطای نامشخص")+(upErr.statusCode?" (HTTP "+upErr.statusCode+")":""));
+   stage="ثبت مشخصات فایل";
+   const {data:created,error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص",github_sync_status:"pending"}).select("id").single();
+   if(dbErr){
+    const cleanup=await supabase.storage.from(BUCKET).remove([objectPath]);
+    throw new Error("ذخیره فایل انجام شد، اما ثبت مشخصات در پایگاه‌داده ناموفق بود: "+dbErr.message+(cleanup.error?"؛ پاک‌سازی فایل موقت هم خطا داد: "+cleanup.error.message:""));
+   }
+   done++;
+   stage="همگام‌سازی با GitHub";
+   if(!await syncFile({id:created.id,file_name:file.name},true))syncFailed++;
+  }catch(err){
+   failed++;
+   const detail=err?.message||String(err)||"خطای نامشخص";
+   setMessage("folderMessage","فایل «"+file.name+"» در مرحلهٔ "+stage+" ناموفق شد: "+detail,true);
+  }
+ }
  $("fileInput").value="";if($("quickFileInput"))$("quickFileInput").value="";
  await refreshFiles();
- if(done===files.length&&syncFailed===0)setMessage("folderMessage",done+" فایل بدون رمزگذاری در Supabase و مخزن خصوصی GitHub ذخیره شد.");
- else if(done>0)setMessage("folderMessage",done+" فایل در Supabase ذخیره شد؛ "+syncFailed+" فایل هنوز با GitHub همگام نشده است.",syncFailed>0);
+ if(failed===0&&syncFailed===0)setMessage("folderMessage",done+" فایل بدون رمزگذاری در Supabase و مخزن خصوصی GitHub ذخیره شد.");
+ else if(failed===0)setMessage("folderMessage",done+" فایل در Supabase ذخیره شد؛ "+syncFailed+" مورد هنوز با GitHub همگام نشده است.",true);
+ else if(done>0)setMessage("folderMessage",done+" فایل ذخیره شد و "+failed+" فایل ناموفق بود؛ جزئیات خطا بالا نمایش داده شد.",true);
 }
 async function downloadFile(file){
  if(!file)return;
