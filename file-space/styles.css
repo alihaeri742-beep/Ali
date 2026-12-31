@@ -153,3 +153,18 @@ input:focus{border-color:#999;box-shadow:0 0 0 3px #0000000a}
 .message{color:#26734d}.message.error{color:#b42318}
 footer{color:#888}
 @media(max-width:560px){.sidebar{background:#f7f7f8;box-shadow:12px 0 50px #0002}.app-shell.mobile-sidebar-open::after{background:#0005}}
+
+/* Supplied 32-icon pack: one optimized sprite, shared across the interface */
+.app-icon{display:inline-block;width:25px;height:25px;flex:0 0 auto;background-image:var(--icon-sprite,none);background-repeat:no-repeat;background-size:800% 400%;background-position:0 0;vertical-align:middle}
+.ico-menu{background-position:0 0}.ico-chart{background-position:14.2857% 0}.ico-back{background-position:28.5714% 0}.ico-refresh{background-position:42.8571% 0}.ico-night{background-position:57.1429% 0}.ico-key{background-position:71.4286% 0}.ico-search{background-position:85.7143% 0}.ico-star{background-position:100% 0}
+.ico-save{background-position:0 33.3333%}.ico-edit{background-position:14.2857% 33.3333%}.ico-forward{background-position:28.5714% 33.3333%}.ico-history{background-position:42.8571% 33.3333%}.ico-globe{background-position:57.1429% 33.3333%}.ico-user{background-position:71.4286% 33.3333%}.ico-play{background-position:85.7143% 33.3333%}.ico-info{background-position:100% 33.3333%}
+.ico-add{background-position:0 66.6667%}.ico-trash{background-position:14.2857% 66.6667%}.ico-notes{background-position:28.5714% 66.6667%}.ico-speed{background-position:42.8571% 66.6667%}.ico-logout{background-position:57.1429% 66.6667%}.ico-external{background-position:71.4286% 66.6667%}.ico-book{background-position:85.7143% 66.6667%}.ico-check{background-position:100% 66.6667%}
+.ico-lock{background-position:0 100%}.ico-settings{background-position:14.2857% 100%}.ico-folder{background-position:28.5714% 100%}.ico-close{background-position:42.8571% 100%}.ico-trophy{background-position:57.1429% 100%}.ico-video{background-position:71.4286% 100%}.ico-route{background-position:85.7143% 100%}.ico-shield{background-position:100% 100%}
+.nav-icon.app-icon{width:24px;height:24px;background-size:800% 400%}
+.brand-mark.app-icon{width:38px;height:38px;background-size:800% 400%;border-radius:11px}
+.signout-icon.app-icon{width:30px;height:30px;background-size:800% 400%}
+.folder-card .folder-icon.app-icon{width:34px;height:34px;background-size:800% 400%}
+.composer-plus .app-icon,.folder-symbol .app-icon,.upload-icon .app-icon{width:29px;height:29px;background-size:800% 400%}
+.lock .app-icon{width:30px;height:30px;background-size:800% 400%}
+button .app-icon{width:19px;height:19px;background-size:800% 400%;margin-left:5px}
+.file-actions .app-icon{width:17px;height:17px;background-size:800% 400%}
