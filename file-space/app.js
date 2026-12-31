@@ -42,54 +42,87 @@ async function syncFile(file,quiet=false){
   if(error)throw error;
   if(!data?.ok)throw new Error(data?.error||"همگام‌سازی GitHub ناموفق بود.");
   if(!quiet)setMessage("folderMessage","فایل در Supabase و مخزن خصوصی GitHub ذخیره شد.");
-  await refreshFiles();return true;
+  if(!quiet)await refreshFiles();return true;
  }catch(err){
   if(!quiet)setMessage("folderMessage","فایل در Supabase هست، اما همگام‌سازی GitHub انجام نشد: "+(err?.message||"خطای نامشخص"),true);
   return false;
  }
 }
+async function uploadObjectWithProgress(file,objectPath,accessToken,onProgress){
+ const cfg=readConfig();
+ const url=cfg.url+"/storage/v1/object/"+BUCKET+"/"+objectPath.split("/").map(encodeURIComponent).join("/");
+ return await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open("POST",url,true);
+  xhr.setRequestHeader("apikey",cfg.key);
+  xhr.setRequestHeader("Authorization","Bearer "+accessToken);
+  xhr.setRequestHeader("x-upsert","false");
+  xhr.setRequestHeader("Content-Type",file.type||"application/octet-stream");
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded,file.size)};
+  xhr.onload=()=>{
+   if(xhr.status>=200&&xhr.status<300){onProgress(file.size,file.size);resolve();return}
+   let message=xhr.responseText||("HTTP "+xhr.status);
+   try{const body=JSON.parse(xhr.responseText);message=body.message||body.error||body.msg||message}catch{}
+   reject(new Error("Supabase Storage: "+message+" (HTTP "+xhr.status+")"));
+  };
+  xhr.onerror=()=>reject(new Error("ارتباط شبکه هنگام ارسال فایل قطع شد."));
+  xhr.onabort=()=>reject(new Error("ارسال فایل لغو شد."));
+  xhr.ontimeout=()=>reject(new Error("مهلت ارسال فایل تمام شد."));
+  xhr.send(file);
+ });
+}
 async function uploadFiles(fileList){
  if(!activeFolder||!fileList?.length)return;
  if(!supabase||!currentUser){setMessage("folderMessage","نشست ورود معتبر نیست؛ دوباره وارد حساب شو.",true);return}
- const files=[...fileList];let done=0,syncFailed=0,failed=0;
- for(const file of files){
-  let stage="آماده‌سازی";
-  let objectPath="";
-  try{
-   if(!(file instanceof File)||file.size<0)throw new Error("فایل انتخاب‌شده معتبر نیست.");
-   stage="ارسال به Supabase";
-   setMessage("folderMessage","در حال ارسال "+file.name+" ("+(done+failed+1)+"/"+files.length+") · "+fmtBytes(file.size)+"…");
-   objectPath="shared/"+activeFolder.id+"/"+crypto.randomUUID()+"-"+safeName(file.name);
-   let upErr=null;
-   for(let attempt=1;attempt<=2;attempt++){
-    const result=await supabase.storage.from(BUCKET).upload(objectPath,file,{cacheControl:"3600",upsert:false,contentType:file.type||"application/octet-stream"});
-    upErr=result.error||null;
-    if(!upErr)break;
-    const msg=String(upErr.message||"");
-    if(attempt===2||(!/network|fetch|timeout|temporar|503|502/i.test(msg)))break;
-    await new Promise(resolve=>setTimeout(resolve,1200));
+ const files=[...fileList];
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session?.access_token){setMessage("folderMessage","نشست ورود منقضی شده؛ دوباره وارد حساب شو.",true);return}
+ const concurrency=Math.min(3,files.length);
+ const loaded=files.map(()=>0),started=performance.now();
+ let next=0,done=0,failed=0,syncFailed=0,lastPaint=0;
+ const totalBytes=files.reduce((sum,f)=>sum+f.size,0);
+ const paint=(force=false)=>{
+  const now=performance.now();if(!force&&now-lastPaint<180)return;lastPaint=now;
+  const sent=loaded.reduce((a,b)=>a+b,0),elapsed=Math.max((now-started)/1000,.25);
+  const speed=sent/elapsed;
+  const pct=totalBytes?Math.min(100,sent/totalBytes*100):100;
+  const active=Math.min(files.length,done+failed+concurrency);
+  setMessage("folderMessage","ارسال فایل‌ها: "+pct.toFixed(1)+"% · "+fmtBytes(sent)+" / "+fmtBytes(totalBytes)+" · سرعت "+fmtBytes(speed)+"/s · "+done+" از "+files.length+" ثبت شد.");
+  const meter=$("uploadMeter"),bar=$("uploadMeterBar");
+  if(meter&&bar){meter.hidden=false;bar.style.width=pct+"%";}
+ };
+ const worker=async()=>{
+  while(true){
+   const index=next++;if(index>=files.length)return;
+   const file=files[index];let stage="آماده‌سازی",objectPath="";
+   try{
+    if(!(file instanceof File)||file.size<0)throw new Error("فایل انتخاب‌شده معتبر نیست.");
+    stage="ارسال به Supabase";
+    objectPath="shared/"+activeFolder.id+"/"+crypto.randomUUID()+"-"+safeName(file.name);
+    await uploadObjectWithProgress(file,objectPath,session.access_token,(n)=>{loaded[index]=n;paint()});
+    stage="ثبت مشخصات فایل";
+    const {data:created,error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص",github_sync_status:"pending"}).select("id").single();
+    if(dbErr){
+     const cleanup=await supabase.storage.from(BUCKET).remove([objectPath]);
+     throw new Error("آپلود انجام شد، اما ثبت در پایگاه‌داده ناموفق بود: "+dbErr.message+(cleanup.error?"؛ پاک‌سازی موقت هم خطا داد: "+cleanup.error.message:""));
+    }
+    done++;stage="همگام‌سازی با GitHub";
+    if(!await syncFile({id:created.id,file_name:file.name},true))syncFailed++;
+   }catch(err){
+    failed++;setMessage("folderMessage","فایل «"+file.name+"» در مرحلهٔ "+stage+" ناموفق شد: "+(err?.message||String(err)||"خطای نامشخص"),true);
    }
-   if(upErr)throw new Error("Supabase Storage: "+(upErr.message||"خطای نامشخص")+(upErr.statusCode?" (HTTP "+upErr.statusCode+")":""));
-   stage="ثبت مشخصات فایل";
-   const {data:created,error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص",github_sync_status:"pending"}).select("id").single();
-   if(dbErr){
-    const cleanup=await supabase.storage.from(BUCKET).remove([objectPath]);
-    throw new Error("ذخیره فایل انجام شد، اما ثبت مشخصات در پایگاه‌داده ناموفق بود: "+dbErr.message+(cleanup.error?"؛ پاک‌سازی فایل موقت هم خطا داد: "+cleanup.error.message:""));
-   }
-   done++;
-   stage="همگام‌سازی با GitHub";
-   if(!await syncFile({id:created.id,file_name:file.name},true))syncFailed++;
-  }catch(err){
-   failed++;
-   const detail=err?.message||String(err)||"خطای نامشخص";
-   setMessage("folderMessage","فایل «"+file.name+"» در مرحلهٔ "+stage+" ناموفق شد: "+detail,true);
+   paint(true);
   }
- }
- $("fileInput").value="";if($("quickFileInput"))$("quickFileInput").value="";
+ };
+ paint(true);
+ await Promise.all(Array.from({length:concurrency},()=>worker()));
+ if($("fileInput"))$("fileInput").value="";
+ if($("quickFileInput"))$("quickFileInput").value="";
  await refreshFiles();
- if(failed===0&&syncFailed===0)setMessage("folderMessage",done+" فایل بدون رمزگذاری در Supabase و مخزن خصوصی GitHub ذخیره شد.");
+ const meter=$("uploadMeter");if(meter)meter.hidden=true;
+ if(failed===0&&syncFailed===0)setMessage("folderMessage",done+" فایل در Supabase و مخزن خصوصی GitHub ذخیره شد. بیشترین سرعت میانگین ارسال: "+fmtBytes(loaded.reduce((a,b)=>a+b,0)/Math.max((performance.now()-started)/1000,.25))+"/s.");
  else if(failed===0)setMessage("folderMessage",done+" فایل در Supabase ذخیره شد؛ "+syncFailed+" مورد هنوز با GitHub همگام نشده است.",true);
- else if(done>0)setMessage("folderMessage",done+" فایل ذخیره شد و "+failed+" فایل ناموفق بود؛ جزئیات خطا بالا نمایش داده شد.",true);
+ else setMessage("folderMessage",done+" فایل ذخیره شد؛ "+failed+" فایل ناموفق بود و "+syncFailed+" مورد همگام‌سازی GitHub ناموفق داشت.",true);
 }
 async function downloadFile(file){
  if(!file)return;
