@@ -65,7 +65,7 @@ async function sha256Hex(value){
 }
 function makeIntegrationKey(){
  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
- return "fs_"+btoa(String.fromCharCode(...bytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+ return "fs_"+btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
 $("createIntegrationKeyBtn").addEventListener("click",async()=>{
  if(!currentUser||!supabase){setMessage("integrationMessage","اول وارد حساب فضای فایل شو.",true);return}
