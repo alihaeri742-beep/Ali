@@ -112,11 +112,19 @@ $("signOutBtn").addEventListener("click",async()=>{cryptoKey=null;await supabase
 $("createFolderBtn").addEventListener("click",createFolder);$("shareFolderBtn").addEventListener("click",shareFolder);$("folderSearch").addEventListener("input",renderFolders);$("fileInput").addEventListener("change",e=>uploadFiles(e.target.files));
 $("dropZone").addEventListener("dragover",e=>{e.preventDefault();$("dropZone").style.borderColor="#72aaff"});$("dropZone").addEventListener("dragleave",()=>$("dropZone").style.borderColor="");$("dropZone").addEventListener("drop",e=>{e.preventDefault();$("dropZone").style.borderColor="";uploadFiles(e.dataTransfer.files)});
 $("settingsBtn").addEventListener("click",()=>{const cfg=readConfig();$("projectUrl").value=cfg?.url||"";$("publishableKey").value=cfg?.key||"";$("settingsDialog").showModal()});
-$("saveSettingsBtn").addEventListener("click",async()=>{const url=$("projectUrl").value.trim().replace(/\/$/,""),key=$("publishableKey").value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));setMessage("settingsMessage","اتصال ذخیره شد؛ در حال بررسی…");await function setVaultUi(){
+$("saveSettingsBtn").addEventListener("click",async()=>{
+ const url=$("projectUrl").value.trim().replace(/\\/$/,""),key=$("publishableKey").value.trim();
+ if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}
+ localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));
+ setMessage("settingsMessage","اتصال ذخیره شد؛ در حال بررسی…");
+ await syncSession();
+ setMessage("settingsMessage","تنظیمات ذخیره شد.");
+});
+function setVaultUi(){
  const configured=!!currentUser?.user_metadata?.filespace_crypto;
  if($("vaultConfirmWrap"))$("vaultConfirmWrap").classList.toggle("hidden",configured);
- if($("unlockVaultBtn"))$("unlockVaultBtn").textContent=configured?"بازکردن قفل رمزگذاری":"ساخت رمز اصلی";
- if($("vaultMessage"))setMessage("vaultMessage",cryptoKey?"قفل رمزگذاری باز است؛ فایل‌های جدید رمزگذاری می‌شوند.":configured?"قفل بسته است؛ برای کار با فایل‌ها رمز اصلی را وارد کن.":"هنوز رمز اصلی ساخته نشده است.");
+ if($("unlockVaultBtn"))$("unlockVaultBtn").textContent=configured?"بازکردن قفل رمزگذاری":"ثبت رمز اصلی";
+ if($("vaultMessage"))setMessage("vaultMessage",cryptoKey?"قفل رمزگذاری باز است؛ فایل‌های جدید رمزگذاری می‌شوند.":configured?"رمز اصلی ثبت شده؛ برای کار با فایل‌ها آن را وارد کن.":"هنوز رمز اصلی ثبت نشده است.");
 }
 $("unlockVaultBtn").addEventListener("click",async()=>{
  if(!currentUser||!supabase){setMessage("vaultMessage","ابتدا وارد حساب شو.",true);return}
@@ -124,18 +132,18 @@ $("unlockVaultBtn").addEventListener("click",async()=>{
  btn.disabled=true;
  try{
   const result=await setupOrUnlockVault(supabase,currentUser,password,confirmation);
-  cryptoKey=result.key;currentUser=result.user||currentUser;
+  cryptoKey=result.key;
+  currentUser=result.user||currentUser;
   $("vaultPassword").value="";$("vaultPasswordConfirm").value="";
   setVaultUi();
-  setMessage("vaultMessage",result.created?"رمز اصلی ساخته شد و قفل باز است. آن را فراموش نکن؛ بازیابی ندارد.":"قفل رمزگذاری با موفقیت باز شد.");
- }catch(err){setMessage("vaultMessage",err?.message||"تنظیم رمزگذاری انجام نشد.",true)}
+  setMessage("vaultMessage",result.created?"رمز اصلی در حساب کاربری ثبت شد و قفل باز است. آن را در جای امن نگه دار؛ بازیابی ندارد.":"قفل رمزگذاری با موفقیت باز شد.");
+ }catch(err){setMessage("vaultMessage",err?.message||"ثبت رمزگذاری انجام نشد.",true)}
  finally{btn.disabled=false}
 });
 $("lockVaultBtn").addEventListener("click",()=>{
  cryptoKey=null;$("vaultPassword").value="";$("vaultPasswordConfirm").value="";
- setVaultUi();setMessage("vaultMessage","قفل شد؛ برای دریافت فایل‌های رمزگذاری‌شده باید دوباره رمز را وارد کنی.");
+ setVaultUi();setMessage("vaultMessage","قفل شد؛ برای دریافت فایل‌های رمزگذاری‌شده باید دوباره رمز اصلی را وارد کنی.");
 });
-syncSession();setMessage("settingsMessage","تنظیمات ذخیره شد.")});
 $("clearSettingsBtn").addEventListener("click",()=>{localStorage.removeItem(CONFIG_KEY);supabase=null;currentUser=null;showAuth();setConnection("اتصال تنظیم نشده");setMessage("settingsMessage","اطلاعات اتصال از این مرورگر پاک شد.")});
 function setView(view){
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
