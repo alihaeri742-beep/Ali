@@ -113,8 +113,8 @@ $("createFolderBtn").addEventListener("click",createFolder);$("shareFolderBtn").
 $("dropZone").addEventListener("dragover",e=>{e.preventDefault();$("dropZone").style.borderColor="#72aaff"});$("dropZone").addEventListener("dragleave",()=>$("dropZone").style.borderColor="");$("dropZone").addEventListener("drop",e=>{e.preventDefault();$("dropZone").style.borderColor="";uploadFiles(e.dataTransfer.files)});
 $("settingsBtn").addEventListener("click",()=>{const cfg=readConfig();$("projectUrl").value=cfg?.url||"";$("publishableKey").value=cfg?.key||"";$("settingsDialog").showModal()});
 $("saveSettingsBtn").addEventListener("click",async()=>{
- const url=$("projectUrl").value.trim().replace(/\\/$/,""),key=$("publishableKey").value.trim();
- if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}
+ const url=$("projectUrl").value.trim().replace(/\/$/,""),key=$("publishableKey").value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}
  localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));
  setMessage("settingsMessage","اتصال ذخیره شد؛ در حال بررسی…");
  await syncSession();
