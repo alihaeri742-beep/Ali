@@ -3,7 +3,8 @@ const $ = (id) => document.getElementById(id);
 const CONFIG_KEY = "filespace.supabase.config.v1";
 const BUCKET = "chat-files";
 let supabase = null, currentUser = null, activeFolder = null, foldersCache = [];
-function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")}catch{return null}}
+const DEFAULT_CONFIG = {url:"https://hcnfuegwixkidqeoeegs.supabase.co",key:"sb_publishable_tOQrxO06yIhPOiPmRc2hDA_bv263GdN"};
+function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||"null")||DEFAULT_CONFIG}catch{return DEFAULT_CONFIG}}
 function setMessage(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle("error",!!error)}
 function setConnection(text,ok=false){$("connectionState").innerHTML="<i style='background:"+(ok?"#53d6a0":"#e2a94b")+";box-shadow:0 0 10px "+(ok?"#53d6a0":"#e2a94b")+"'></i> "+text}
 function initClient(){const cfg=readConfig();if(!cfg?.url||!cfg?.key){supabase=null;setConnection("اتصال تنظیم نشده");return false}try{supabase=createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});setConnection("آماده اتصال",true);return true}catch(e){setConnection("تنظیمات نامعتبر");return false}}
