@@ -175,3 +175,6 @@ button .app-icon{width:19px;height:19px;background-size:800% 400%;margin-left:5p
 .integration-panel input{width:100%;border:1px solid var(--line);border-radius:12px;background:#0a1728;color:var(--text);padding:12px;font:inherit;direction:ltr;text-align:left}
 
 .folder-share-row{justify-content:flex-start;margin:12px 0}.folder-share-row button{font-size:12px}@media(max-width:560px){.file-row{flex-wrap:wrap}.file-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}.file-actions button{flex:1}}
+
+
+.upload-meter{margin:12px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--panel,rgba(120,150,190,.06))}.upload-meter[hidden]{display:none}.upload-meter-track{height:8px;overflow:hidden;border-radius:99px;background:rgba(130,150,180,.2)}.upload-meter-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1685ff,#54d6d0);transition:width .16s ease}.upload-meter small{display:block;margin-top:8px;color:var(--muted);font-size:11px}
