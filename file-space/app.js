@@ -106,6 +106,19 @@ $("saveSettingsBtn").addEventListener("click",async()=>{
  setMessage("settingsMessage","تنظیمات ذخیره شد.");
 });
 $("clearSettingsBtn").addEventListener("click",()=>{localStorage.removeItem(CONFIG_KEY);supabase=null;currentUser=null;showAuth();setConnection("اتصال تنظیم نشده");setMessage("settingsMessage","اطلاعات اتصال از این مرورگر پاک شد.")});
+$("purgeLibraryBtn").addEventListener("click",async()=>{
+ if(!currentUser||!supabase){setMessage("settingsMessage","ابتدا وارد حساب شو.",true);return}
+ if(!confirm("تمام فایل‌ها، پوشه‌ها و لینک‌های اشتراک این حساب از Supabase و مخزن خصوصی GitHub برای همیشه حذف شوند؟"))return;
+ const btn=$("purgeLibraryBtn");btn.disabled=true;setMessage("settingsMessage","در حال حذف فایل‌ها و پوشه‌های قبلی از هر دو محل…");
+ try{
+  const {data,error}=await supabase.functions.invoke("file-space-sync",{body:{action:"purge_all"}});
+  if(error)throw error;
+  if(!data?.ok)throw new Error(data?.error||"پاک‌سازی کامل نشد.");
+  activeFolder=null;activeFiles=[];await refreshFolders();
+  setMessage("settingsMessage",data.deleted_files+" فایل و "+data.deleted_folders+" پوشه حذف شد. فضای فایل آماده استفاده بدون رمزگذاری است.");
+ }catch(err){setMessage("settingsMessage","پاک‌سازی کامل نشد: "+(err?.message||"خطای نامشخص"),true)}
+ finally{btn.disabled=false}
+});
 function setView(view){
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  if(view==="folders"){$("createFolderPanel").scrollIntoView({behavior:"smooth",block:"center"});$("folderTitle").focus({preventScroll:true});}
