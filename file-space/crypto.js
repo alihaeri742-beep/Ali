@@ -3,7 +3,7 @@ export const ENCRYPTED_MIME = "application/vnd.filespace.encrypted";
 const MAGIC = new Uint8Array([70, 83, 69, 49]); // FSE1
 const PBKDF2_ITERATIONS = 600000;
 // One shared salt makes the same vault passphrase produce the same key for authorized accounts.
-const SHARED_SALT = new TextEncoder().encode("FILESPACE-SHARED-VAULT-SALT-v1");
+const SHARED_SALT = Uint8Array.from(atob("wXpfkFPgG7tfZoNXHvK/Sw=="), ch => ch.charCodeAt(0));
 const CHECK_TEXT = "FILE-SPACE-VAULT-CHECK-v1";
 
 function toBase64(bytes) {
