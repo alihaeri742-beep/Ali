@@ -28,7 +28,7 @@ async function refreshFiles(){
  $("fileList").innerHTML=files.map(f=>{
   const synced=f.github_sync_status==="synced";
   const status=synced?"✓ Supabase + GitHub":"⚠ فقط Supabase · "+(f.github_sync_error||"همگام‌سازی نشده");
-  return "<div class='file-row'><div class='file-type'>"+escapeHtml((f.file_name.split(".").pop()||"FILE").slice(0,4).toUpperCase())+"</div><div class='file-info'><b>"+escapeHtml(f.file_name)+"</b><small>"+fmtBytes(Number(f.size_bytes))+" · "+fmtDate(f.created_at)+" · فرستنده: "+escapeHtml(f.uploader_email||"نامشخص")++" · "+escapeHtml(status)+"</small></div><div class='file-actions'><button class='secondary' data-download='"+f.id+"'>دریافت</button>"+(synced?"":"<button class='secondary' data-sync='"+f.id+"'>همگام‌سازی</button>")+"<button class='secondary danger' data-delete='"+f.id+"'>حذف</button></div></div>";
+  return "<div class='file-row'><div class='file-type'>"+escapeHtml((f.file_name.split(".").pop()||"FILE").slice(0,4).toUpperCase())+"</div><div class='file-info'><b>"+escapeHtml(f.file_name)+"</b><small>"+fmtBytes(Number(f.size_bytes))+" · "+fmtDate(f.created_at)+" · فرستنده: "+escapeHtml(f.uploader_email||"نامشخص")+" · "+escapeHtml(status)+"</small></div><div class='file-actions'><button class='secondary' data-download='"+f.id+"'>دریافت</button>"+(synced?"":"<button class='secondary' data-sync='"+f.id+"'>همگام‌سازی</button>")+"<button class='secondary danger' data-delete='"+f.id+"'>حذف</button></div></div>";
  }).join("");
  $("fileList").querySelectorAll("[data-download]").forEach(b=>b.addEventListener("click",()=>downloadFile(files.find(f=>f.id===b.dataset.download))));
  $("fileList").querySelectorAll("[data-sync]").forEach(b=>b.addEventListener("click",()=>syncFile(files.find(f=>f.id===b.dataset.sync))));
