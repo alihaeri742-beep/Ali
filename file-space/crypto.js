@@ -48,10 +48,20 @@ export async function setupOrUnlockVault(supabase, user, passphrase, confirmatio
       checkIv: toBase64(checkIv),
       check: toBase64(check)
     };
-    const metadata = { ...(user.user_metadata || {}), filespace_crypto: config };
-    const { data, error } = await supabase.auth.updateUser({ data: metadata });
+    const { data, error } = await supabase.auth.updateUser({
+      data: { filespace_crypto: config }
+    });
     if (error) throw error;
-    return { key, user: data?.user || user, created: true };
+    let savedUser = data?.user || null;
+    if (!savedUser?.user_metadata?.filespace_crypto) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.getUser();
+      if (refreshError) throw refreshError;
+      savedUser = refreshed?.user || null;
+    }
+    if (!savedUser?.user_metadata?.filespace_crypto) {
+      throw new Error("سرویس ورود رمز را تأیید نکرد؛ ثبت در حساب انجام نشد. دوباره وارد حساب شو و تلاش کن.");
+    }
+    return { key, user: savedUser, created: true };
   }
   if (![1, 2].includes(existing.version) || !existing.salt || !existing.checkIv || !existing.check) {
     throw new Error("تنظیمات رمزگذاری قابل شناسایی نیست.");
