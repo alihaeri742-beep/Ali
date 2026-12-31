@@ -44,7 +44,15 @@
  </main>
  <footer><span>FILE SPACE</span><span>فضای خصوصی فایل‌ها</span></footer>
 </div></div>
-<dialog id="settingsDialog" class="dialog"><form method="dialog" class="dialog-head"><div><span class="mini-label">CONFIGURATION</span><h2>اتصال فضای ذخیره‌سازی</h2></div><button class="icon-btn" aria-label="بستن">×</button></form><p class="muted">برای فعال‌شدن ورود و آپلود، آدرس پروژه Supabase و کلید عمومی آن را وارد کن. کلید secret یا service_role را هرگز اینجا وارد نکن.</p><label>Project URL<input id="projectUrl" type="url" placeholder="https://xxxxxxxx.supabase.co"></label><label>Publishable key<input id="publishableKey" type="password" placeholder="sb_publishable_…"></label><div class="button-row"><button id="saveSettingsBtn" class="primary" type="button">ذخیره اتصال</button><button id="clearSettingsBtn" class="secondary" type="button">پاک‌کردن</button></div><section class="integration-panel">
+<dialog id="settingsDialog" class="dialog"><form method="dialog" class="dialog-head"><div><span class="mini-label">CONFIGURATION</span><h2>اتصال فضای ذخیره‌سازی</h2></div><button class="icon-btn" aria-label="بستن">×</button></form><p class="muted">برای فعال‌شدن ورود و آپلود، آدرس پروژه Supabase و کلید عمومی آن را وارد کن. کلید secret یا service_role را هرگز اینجا وارد نکن.</p><label>Project URL<input id="projectUrl" type="url" placeholder="https://xxxxxxxx.supabase.co"></label><label>Publishable key<input id="publishableKey" type="password" placeholder="sb_publishable_…"></label><div class="button-row"><button id="saveSettingsBtn" class="primary" type="button">ذخیره اتصال</button><button id="clearSettingsBtn" class="secondary" type="button">پاک‌کردن</button></div><section class="integration-panel" id="vaultPanel">
+<h3>رمزگذاری فایل‌ها</h3>
+<p class="muted">فایل‌ها پیش از ارسال از داخل مرورگر با AES-256-GCM رمزگذاری می‌شوند. رمز اصلی فقط در همین مرورگر استفاده می‌شود و در سرور ذخیره نمی‌شود. اگر رمز را فراموش کنی، فایل‌ها قابل بازیابی نیستند.</p>
+<label>رمز اصلی رمزگذاری<input id="vaultPassword" type="password" autocomplete="new-password" placeholder="حداقل ۱۲ نویسه؛ رمز جدا از رمز ورود"></label>
+<label id="vaultConfirmWrap">تکرار رمز اصلی<input id="vaultPasswordConfirm" type="password" autocomplete="new-password" placeholder="رمز اصلی را دوباره وارد کن"></label>
+<div class="button-row"><button id="unlockVaultBtn" class="primary" type="button">ساخت رمز اصلی</button><button id="lockVaultBtn" class="secondary" type="button">قفل‌کردن</button></div>
+<p id="vaultMessage" class="message" role="status">پس از ورود، وضعیت رمزگذاری نمایش داده می‌شود.</p>
+</section>
+<section class="integration-panel">
  <span class="mini-label">CHATGPT CONNECTION</span>
  <h3>اتصال امن به ChatGPT</h3>
  <p class="muted">این کلید فقط برای اتصال ChatGPT به فضای فایل است. پس از ساخت، آن را فقط در بخش اتصال ابزار وارد کن؛ در گفتگو برای کسی نفرست.</p>
