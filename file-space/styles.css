@@ -168,3 +168,8 @@ footer{color:#888}
 .lock .app-icon{width:30px;height:30px;background-size:800% 400%}
 button .app-icon{width:19px;height:19px;background-size:800% 400%;margin-left:5px}
 .file-actions .app-icon{width:17px;height:17px;background-size:800% 400%}
+
+.integration-panel{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:12px}
+.integration-panel h3{margin:6px 0 0;font-size:16px}
+.integration-panel label{display:grid;gap:7px;color:var(--muted);font-size:12px}
+.integration-panel input{width:100%;border:1px solid var(--line);border-radius:12px;background:#0a1728;color:var(--text);padding:12px;font:inherit;direction:ltr;text-align:left}
