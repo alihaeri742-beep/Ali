@@ -173,3 +173,5 @@ button .app-icon{width:19px;height:19px;background-size:800% 400%;margin-left:5p
 .integration-panel h3{margin:6px 0 0;font-size:16px}
 .integration-panel label{display:grid;gap:7px;color:var(--muted);font-size:12px}
 .integration-panel input{width:100%;border:1px solid var(--line);border-radius:12px;background:#0a1728;color:var(--text);padding:12px;font:inherit;direction:ltr;text-align:left}
+
+.folder-share-row{justify-content:flex-start;margin:12px 0}.folder-share-row button{font-size:12px}@media(max-width:560px){.file-row{flex-wrap:wrap}.file-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}.file-actions button{flex:1}}
