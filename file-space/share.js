@@ -1,0 +1,7 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const cfg={url:"https://hcnfuegwixkidqeoeegs.supabase.co",key:"sb_publishable_tOQrxO06yIhPOiPmRc2hDA_bv263GdN"};
+const client=createClient(cfg.url,cfg.key);
+const title=document.getElementById("shareTitle"),note=document.getElementById("shareNote"),list=document.getElementById("sharedFiles");
+const token=new URLSearchParams(location.search).get("token");
+if(!token){title.textContent="لینک اشتراک نامعتبر است";note.textContent="توکن اشتراک در نشانی پیدا نشد."}
+else{try{const {data,error}=await client.rpc("get_shared_folder",{p_token:token});if(error)throw error;if(!data){title.textContent="این لینک منقضی یا نامعتبر است";note.textContent="از صاحب پوشه بخواه لینک تازه‌ای بسازد."}else{title.textContent=data.folder_title;note.textContent=(data.files?.length||0)+" فایل · لینک اشتراک تا "+new Date(data.expires_at).toLocaleString("fa-IR")+" معتبر است.";list.innerHTML=(data.files||[]).map(f=>'<div class="file-row"><div class="file-type">FILE</div><div class="file-info"><b></b><small></small></div><div class="file-actions"><a class="primary" rel="noopener">دانلود</a></div></div>').join("");[...list.querySelectorAll(".file-row")].forEach((row,i)=>{row.querySelector("b").textContent=data.files[i].file_name;row.querySelector("small").textContent=(Number(data.files[i].size_bytes)||0)+" bytes";row.querySelector("a").href=data.files[i].url;});}}catch(err){title.textContent="دریافت پوشه ممکن نشد";note.textContent=err?.message||"خطای نامشخص";}}
