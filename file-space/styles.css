@@ -82,3 +82,74 @@ dialog.auth-panel{margin:auto}
  .header-actions .status{display:none}
  .content-area{padding:27px 14px 135px}
 }
+
+/* Light ChatGPT-like visual theme */
+body{background:#fff;color:#202123}
+.sidebar{background:#f7f7f8;border-right:1px solid #e5e5e5;color:#202123}
+.sidebar .brand{color:#202123}
+.brand-mark{background:#202123;color:#fff;box-shadow:none}
+.brand b{color:#202123}
+.brand small{color:#777}
+.new-folder-side{border-color:#dedede;color:#262626;background:transparent}
+.new-folder-side:hover{background:#ededed}
+.new-folder-side span,.nav-icon{color:#555}
+.nav-item{color:#353535}
+.nav-item:hover,.nav-item.active{background:#e9e9e9;color:#111}
+.account-chip{border-top-color:#e5e5e5}
+.avatar{background:#d9e3f3;color:#26364e}
+.account-meta b{color:#252525}.account-meta small{color:#777}
+.signout-icon{color:#555}
+.main-area{background:#fff;color:#202123}
+.main-header{background:#ffffffed;border-bottom-color:#eeeeee}
+.header-title{color:#333}
+.icon-btn{background:transparent;border-color:transparent;color:#444}
+.icon-btn:hover{background:#f0f0f0}
+.status{color:#777}
+.content-area{background:#fff}
+.compact-welcome .eyebrow,.mini-label{color:#777}
+.pulse{background:#777;box-shadow:none}
+.compact-welcome h1{color:#202123}
+.compact-welcome h1 em{color:#202123}
+.compact-welcome p{color:#666}
+.panel{background:#fff;border-color:#e5e5e5;box-shadow:0 2px 12px #00000008}
+.create-folder{background:#fafafa}
+.folder-symbol{background:#eee;color:#333}
+input{background:#fff;border-color:#d9d9d9;color:#202123}
+input::placeholder{color:#999}
+input:focus{border-color:#999;box-shadow:0 0 0 3px #0000000a}
+.primary{background:#202123;border-color:#202123;color:#fff;box-shadow:none}
+.primary:hover{filter:brightness(1.2)}
+.secondary{background:#f4f4f4;border-color:#e3e3e3;color:#333}
+.secondary:hover{background:#eaeaea}
+.library-toolbar{border-bottom-color:#eee}
+.library-toolbar h3,.file-list-head h3{color:#202123}
+.count{color:#888}
+.folder-card{background:#fff;border-color:#e5e5e5;color:#202123;box-shadow:0 1px 3px #00000008}
+.folder-card:hover{border-color:#bdbdbd;background:#fafafa}
+.folder-card .folder-icon{color:#555}
+.folder-card small{color:#777}
+.empty{border-color:#ddd;color:#777}
+.empty div{color:#555}
+.composer-wrap{background:transparent}
+.file-composer{background:#fff;border:1px solid #d9d9d9;box-shadow:0 4px 18px #00000012}
+.composer-plus{color:#444}
+.composer-copy b{color:#333}
+.composer-copy span{color:#777}
+.composer-action{background:#f4f4f4;border-color:#e2e2e2;color:#333}
+.composer-footnote{color:#888}
+.file-composer.dragging{border-color:#888;background:#fafafa}
+.main-area footer{background:#fff;border-top-color:#eee;color:#888}
+.main-area footer span:first-child{color:#666}
+.dialog{background:#fff;color:#202123;border-color:#ddd;box-shadow:0 20px 80px #0002}
+.dialog::backdrop{background:#0006}
+.dialog .muted{color:#666}
+.dialog label{color:#444}
+.drop-zone{background:#fafafa;border-color:#ccc}
+.drop-zone span{color:#777}
+.upload-icon,.file-type{background:#eee;color:#444}
+.file-row{background:#fafafa;border-color:#e7e7e7}
+.file-info small{color:#777}
+.danger{color:#a33;background:#fff5f5;border-color:#f0dada}
+.message{color:#26734d}.message.error{color:#b42318}
+footer{color:#888}
+@media(max-width:560px){.sidebar{background:#f7f7f8;box-shadow:12px 0 50px #0002}.app-shell.mobile-sidebar-open::after{background:#0005}}
