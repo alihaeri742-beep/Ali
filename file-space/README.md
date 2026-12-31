@@ -25,8 +25,12 @@ The dedicated Supabase project is already created and connected in the app. Its 
 3. Sign in, then create a folder named after the conversation.
 4. Open the folder and upload your files.
 
-## Important limitation
-This version is a private storage interface for the signed-in account. ChatGPT does not yet have a direct connector to read or upload files in this storage automatically. To share a file with ChatGPT, download it from File Space and attach it to the conversation. A separate secure transfer integration is needed for direct assistant-to-site uploads.
+## ChatGPT API bridge
+A Supabase Edge Function named `chatgpt-file-bridge` is deployed as an MCP-compatible endpoint. It accepts a FILE SPACE integration key in the `x-file-space-key` header and provides folder/file listing, folder creation, upload, download, and delete tools. All data operations are scoped to the owner of the integration key. File transfers through this bridge are limited to 10 MB per file.
+
+Endpoint: `https://hcnfuegwixkidqeoeegs.supabase.co/functions/v1/chatgpt-file-bridge`
+
+See [API.md](./API.md) for connection details. The endpoint is deployed, but ChatGPT still needs the user to add it as a remote MCP connector in a client/account that supports custom connectors; deploying the endpoint alone does not automatically connect it to every chat.
 
 
 ## Enable folder sharing
