@@ -37,7 +37,8 @@ $("signOutBtn").addEventListener("click",async()=>{await supabase.auth.signOut()
 $("createFolderBtn").addEventListener("click",createFolder);$("folderSearch").addEventListener("input",renderFolders);$("fileInput").addEventListener("change",e=>uploadFiles(e.target.files));
 $("dropZone").addEventListener("dragover",e=>{e.preventDefault();$("dropZone").style.borderColor="#72aaff"});$("dropZone").addEventListener("dragleave",()=>$("dropZone").style.borderColor="");$("dropZone").addEventListener("drop",e=>{e.preventDefault();$("dropZone").style.borderColor="";uploadFiles(e.dataTransfer.files)});
 $("settingsBtn").addEventListener("click",()=>{const cfg=readConfig();$("projectUrl").value=cfg?.url||"";$("publishableKey").value=cfg?.key||"";$("settingsDialog").showModal()});
-$("saveSettingsBtn").addEventListener("click",async()=>{const url=$("projectUrl").value.trim().replace(/\/$/,""),key=$("publishableKey").value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));setMessage("settingsMessage","اتصال ذخیره شد؛ در حال بررسی…");await 
+$("saveSettingsBtn").addEventListener("click",async()=>{const url=$("projectUrl").value.trim().replace(/\/$/,""),key=$("publishableKey").value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setMessage("settingsMessage","آدرس پروژه یا کلید عمومی معتبر نیست.",true);return}localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));setMessage("settingsMessage","اتصال ذخیره شد؛ در حال بررسی…");await syncSession();setMessage("settingsMessage","تنظیمات ذخیره شد.")});
+$("clearSettingsBtn").addEventListener("click",()=>{localStorage.removeItem(CONFIG_KEY);supabase=null;currentUser=null;showAuth();setConnection("اتصال تنظیم نشده");setMessage("settingsMessage","اطلاعات اتصال از این مرورگر پاک شد.")});
 function setView(view){
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  if(view==="folders"){$("createFolderPanel").scrollIntoView({behavior:"smooth",block:"center"});$("folderTitle").focus({preventScroll:true});}
@@ -49,13 +50,11 @@ function focusNewFolder(){if(!currentUser){showAuth();return}$("createFolderPane
 $("newFolderSide").addEventListener("click",focusNewFolder);
 $("composerNewFolder").addEventListener("click",focusNewFolder);
 $("settingsSide").addEventListener("click",()=>$("settingsBtn").click());
-$("sidebarToggle").addEventListener("click",()=>$("appShell").classList.toggle("sidebar-collapsed"));
+$("sidebarToggle").addEventListener("click",()=>{if(window.matchMedia("(max-width:560px)").matches){$("appShell").classList.toggle("mobile-sidebar-open")}else{$("appShell").classList.toggle("sidebar-collapsed")}});
 $("quickUploadBtn").addEventListener("click",()=>{if(!currentUser){showAuth();return}if(!activeFolder){setMessage("authMessage","برای بارگذاری، ابتدا یکی از پوشه‌ها را باز کن.",true);$("folderTitle").focus();return}$("quickFileInput").click()});
 $("quickFileInput").addEventListener("change",e=>uploadFiles(e.target.files));
 $("quickDropZone").addEventListener("dragover",e=>{e.preventDefault();$("quickDropZone").classList.add("dragging")});
 $("quickDropZone").addEventListener("dragleave",()=>$("quickDropZone").classList.remove("dragging"));
 $("quickDropZone").addEventListener("drop",e=>{e.preventDefault();$("quickDropZone").classList.remove("dragging");if(!activeFolder){setMessage("authMessage","ابتدا پوشهٔ مقصد را باز کن.",true);return}uploadFiles(e.dataTransfer.files)});
 
-syncSession();setMessage("settingsMessage","تنظیمات ذخیره شد.")});
-$("clearSettingsBtn").addEventListener("click",()=>{localStorage.removeItem(CONFIG_KEY);supabase=null;currentUser=null;showAuth();setConnection("اتصال تنظیم نشده");setMessage("settingsMessage","اطلاعات اتصال از این مرورگر پاک شد.")});
 syncSession();
