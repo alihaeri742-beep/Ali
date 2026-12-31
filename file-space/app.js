@@ -20,11 +20,39 @@ async function refreshFolders(){if(!supabase||!currentUser)return;const {data,er
 function renderFolders(){const q=$("folderSearch").value.trim().toLocaleLowerCase();const rows=foldersCache.filter(x=>x.title.toLocaleLowerCase().includes(q));$("folderCount").textContent=new Intl.NumberFormat("fa-IR").format(foldersCache.length)+" پوشه";$("folders").innerHTML=rows.map(f=>"<button class='folder-card' data-id='"+f.id+"'><span class='folder-icon app-icon ico-folder' aria-hidden='true'></span><b>"+escapeHtml(f.title)+"</b><small>ایجاد شده در "+fmtDate(f.created_at)+" · بازکردن پوشه ←</small></button>").join("");$("emptyState").classList.toggle("hidden",foldersCache.length!==0);$("folders").querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>openFolder(b.dataset.id)))}
 async function createFolder(){const title=$("folderTitle").value.trim();if(!title){setMessage("authMessage","نام پوشه را وارد کن.",true);return}$("createFolderBtn").disabled=true;const {data,error}=await supabase.from("conversation_folders").insert({title}).select("id,title,created_at").single();$("createFolderBtn").disabled=false;if(error){setMessage("authMessage",error.message,true);return}$("folderTitle").value="";setMessage("authMessage","پوشه ساخته شد.");await refreshFolders();openFolder(data.id)}
 async function openFolder(id){activeFolder=foldersCache.find(f=>f.id===id);if(!activeFolder)return;$("activeFolderTitle").textContent=activeFolder.title;$("folderDialog").showModal();await refreshFiles()}
-async function refreshFiles(){if(!activeFolder)return;const {data,error}=await supabase.from("file_items").select("id,file_name,mime_type,size_bytes,object_path,created_at,uploader_email").eq("folder_id",activeFolder.id).order("created_at",{ascending:false});if(error){setMessage("folderMessage",error.message,true);return}const files=data||[];activeFiles=files;$("fileCount").textContent=new Intl.NumberFormat("fa-IR").format(files.length)+" فایل";$("fileList").innerHTML=files.map(f=>"<div class='file-row'><div class='file-type'>"+escapeHtml((f.file_name.split(".").pop()||"FILE").slice(0,4).toUpperCase())+"</div><div class='file-info'><b>"+escapeHtml(f.file_name)+"</b><small>"+fmtBytes(Number(f.size_bytes))+" · "+fmtDate(f.created_at)+" · فرستنده: "+escapeHtml(f.uploader_email||"نامشخص")+(f.mime_type===ENCRYPTED_MIME?" · 🔒 رمزگذاری‌شده":"")+"</small></div><div class='file-actions'><button class='secondary' data-download='"+f.id+"'><span class='app-icon ico-save'></span> دریافت</button><button class='secondary danger' data-delete='"+f.id+"'><span class='app-icon ico-trash'></span> حذف</button></div></div>").join("");$("fileList").querySelectorAll("[data-download]").forEach(b=>b.addEventListener("click",()=>downloadFile(files.find(f=>f.id===b.dataset.download))));$("fileList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteFile(files.find(f=>f.id===b.dataset.delete))));$("fileList").querySelectorAll("[data-share]").forEach(b=>b.addEventListener("click",()=>shareFile(files.find(f=>f.id===b.dataset.share))))}
+async function refreshFiles(){
+ if(!activeFolder)return;
+ const {data,error}=await supabase.from("file_items").select("id,file_name,mime_type,size_bytes,object_path,created_at,uploader_email,github_path,github_sync_status,github_sync_error").eq("folder_id",activeFolder.id).order("created_at",{ascending:false});
+ if(error){setMessage("folderMessage",error.message,true);return}
+ const files=data||[];activeFiles=files;
+ $("fileCount").textContent=new Intl.NumberFormat("fa-IR").format(files.length)+" فایل";
+ $("fileList").innerHTML=files.map(f=>{
+  const synced=f.github_sync_status==="synced";
+  const status=synced?"✓ Supabase + GitHub":"⚠ فقط Supabase · "+(f.github_sync_error||"همگام‌سازی نشده");
+  return "<div class='file-row'><div class='file-type'>"+escapeHtml((f.file_name.split(".").pop()||"FILE").slice(0,4).toUpperCase())+"</div><div class='file-info'><b>"+escapeHtml(f.file_name)+"</b><small>"+fmtBytes(Number(f.size_bytes))+" · "+fmtDate(f.created_at)+" · فرستنده: "+escapeHtml(f.uploader_email||"نامشخص")+(f.mime_type===ENCRYPTED_MIME?" · 🔒 رمزگذاری‌شده":"")+" · "+escapeHtml(status)+"</small></div><div class='file-actions'><button class='secondary' data-download='"+f.id+"'>دریافت</button>"+(synced?"":"<button class='secondary' data-sync='"+f.id+"'>همگام‌سازی</button>")+"<button class='secondary danger' data-delete='"+f.id+"'>حذف</button></div></div>";
+ }).join("");
+ $("fileList").querySelectorAll("[data-download]").forEach(b=>b.addEventListener("click",()=>downloadFile(files.find(f=>f.id===b.dataset.download))));
+ $("fileList").querySelectorAll("[data-sync]").forEach(b=>b.addEventListener("click",()=>syncFile(files.find(f=>f.id===b.dataset.sync))));
+ $("fileList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteFile(files.find(f=>f.id===b.dataset.delete))));
+}
+async function syncFile(file,quiet=false){
+ if(!file?.id)return false;
+ if(!quiet)setMessage("folderMessage","در حال همگام‌سازی با مخزن خصوصی GitHub…");
+ try{
+  const {data,error}=await supabase.functions.invoke("file-space-sync",{body:{action:"sync",file_id:file.id}});
+  if(error)throw error;
+  if(!data?.ok)throw new Error(data?.error||"همگام‌سازی GitHub ناموفق بود.");
+  if(!quiet)setMessage("folderMessage","فایل در Supabase و مخزن خصوصی GitHub ذخیره شد.");
+  await refreshFiles();return true;
+ }catch(err){
+  if(!quiet)setMessage("folderMessage","فایل در Supabase هست، اما همگام‌سازی GitHub انجام نشد: "+(err?.message||"خطای نامشخص"),true);
+  return false;
+ }
+}
 async function uploadFiles(fileList){
  if(!activeFolder||!fileList?.length)return;
  if(!cryptoKey){setMessage("folderMessage","اول از تنظیمات، رمز اصلی را بساز یا قفل رمزگذاری را باز کن.",true);return}
- const files=[...fileList];let done=0;
+ const files=[...fileList];let done=0,syncFailed=0;
  for(const file of files){
   try{
    setMessage("folderMessage","در حال رمزگذاری و بارگذاری "+file.name+" ("+(done+1)+"/"+files.length+")…");
@@ -32,16 +60,17 @@ async function uploadFiles(fileList){
    const objectPath="shared/"+activeFolder.id+"/"+crypto.randomUUID()+".fse";
    const {error:upErr}=await supabase.storage.from(BUCKET).upload(objectPath,encryptedBlob,{cacheControl:"3600",upsert:false,contentType:ENCRYPTED_MIME});
    if(upErr)throw upErr;
-   const {error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:ENCRYPTED_MIME,size_bytes:encryptedBlob.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص"});
+   const {data:created,error:dbErr}=await supabase.from("file_items").insert({folder_id:activeFolder.id,file_name:file.name,mime_type:ENCRYPTED_MIME,size_bytes:encryptedBlob.size,object_path:objectPath,uploader_email:currentUser.email||"نامشخص",github_sync_status:"pending"}).select("id").single();
    if(dbErr){await supabase.storage.from(BUCKET).remove([objectPath]);throw dbErr}
    done++;
+   const mirrored=await syncFile({id:created.id,file_name:file.name},true);if(!mirrored)syncFailed++;
   }catch(err){setMessage("folderMessage","بارگذاری "+file.name+" ناموفق بود: "+(err?.message||"خطای نامشخص"),true)}
  }
  $("fileInput").value="";
  if($("quickFileInput"))$("quickFileInput").value="";
  await refreshFiles();
- if(done===files.length)setMessage("folderMessage",done+" فایل رمزگذاری و با موفقیت بارگذاری شد.");
- else if(done>0)setMessage("folderMessage",done+" فایل از "+files.length+" فایل رمزگذاری و بارگذاری شد.");
+ if(done===files.length&&syncFailed===0)setMessage("folderMessage",done+" فایل رمزگذاری شد و در هر دو محل ذخیره شد.");
+ else if(done>0)setMessage("folderMessage",done+" فایل در Supabase ذخیره شد؛ "+syncFailed+" فایل هنوز با GitHub همگام نشده و دکمه «همگام‌سازی» دارد.",syncFailed>0);
 }
 async function downloadFile(file){
  if(!file)return;
@@ -59,7 +88,13 @@ async function downloadFile(file){
 }
 async function shareFile(file){if(!file)return;setMessage("folderMessage","در حال ساخت لینک اشتراک…");const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(file.object_path,604800,{download:file.file_name});if(error){setMessage("folderMessage","ساخت لینک ناموفق بود: "+error.message,true);return}try{await navigator.clipboard.writeText(data.signedUrl);setMessage("folderMessage","لینک اشتراک فایل کپی شد؛ تا ۷ روز معتبر است.")}catch{setMessage("folderMessage","لینک ساخته شد: "+data.signedUrl)}}
 async function shareFolder(){if(!activeFolder){setMessage("folderMessage","اول یک پوشه باز کن.",true);return}if(!activeFiles.length){setMessage("folderMessage","این پوشه فایلی برای اشتراک‌گذاری ندارد.",true);return}const btn=$("shareFolderBtn");btn.disabled=true;setMessage("folderMessage","در حال آماده‌سازی لینک پوشه و فایل‌ها…");try{const expiresAt=new Date(Date.now()+604800000).toISOString();const entries=[];for(const f of activeFiles){const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(f.object_path,604800,{download:f.file_name});if(error)throw error;entries.push({file_name:f.file_name,mime_type:f.mime_type,size_bytes:f.size_bytes,url:data.signedUrl})}const token="fs_share_"+makeIntegrationKey().slice(3);const tokenHash=await sha256Hex(token);const {error}=await supabase.from("folder_shares").insert({folder_id:activeFolder.id,user_id:currentUser.id,token_hash:tokenHash,folder_title:activeFolder.title,files:entries,expires_at:expiresAt});if(error)throw error;const url=new URL("share.html",location.href);url.searchParams.set("token",token);await navigator.clipboard.writeText(url.href);setMessage("folderMessage","لینک اشتراک کل پوشه کپی شد؛ تا ۷ روز معتبر است.")}catch(err){setMessage("folderMessage","اشتراک‌گذاری پوشه انجام نشد: "+(err?.message||"خطای نامشخص"),true)}finally{btn.disabled=false}}
-async function deleteFile(file){if(!file||!confirm("فایل «"+file.file_name+"» حذف شود؟"))return;const {error:storageError}=await supabase.storage.from(BUCKET).remove([file.object_path]);if(storageError){setMessage("folderMessage",storageError.message,true);return}const {error}=await supabase.from("file_items").delete().eq("id",file.id);if(error){setMessage("folderMessage",error.message,true);return}await refreshFiles();setMessage("folderMessage","فایل حذف شد.")}
+async function deleteFile(file){
+ if(!file||!confirm("فایل «"+file.file_name+"» از Supabase و مخزن خصوصی GitHub حذف شود؟"))return;
+ setMessage("folderMessage","در حال حذف از هر دو محل…");
+ const {data,error}=await supabase.functions.invoke("file-space-sync",{body:{action:"delete",file_id:file.id}});
+ if(error||!data?.ok){setMessage("folderMessage","حذف کامل انجام نشد: "+(error?.message||data?.error||"خطای نامشخص"),true);return}
+ await refreshFiles();setMessage("folderMessage","فایل از هر دو محل حذف شد.");
+}
 async function syncSession(){if(!initClient()){showAuth();return}const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;if(currentUser){showWorkspace();setVaultUi();await refreshFolders()}else showAuth();supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;if(currentUser){showWorkspace();setVaultUi();refreshFolders()}else{cryptoKey=null;setVaultUi();showAuth()}})}
 function generateStrongPassword(length=32){
  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+[]{}:,.?";
