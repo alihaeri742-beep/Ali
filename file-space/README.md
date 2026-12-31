@@ -1,23 +1,27 @@
 # File Space
 
-A Persian RTL, tablet-friendly private file exchange frontend.
+A Persian RTL, tablet-friendly private file library.
 
-## Current status
-The frontend is implemented as a static app. It supports Supabase email/password sign-in, conversation folders, multi-file uploads, signed downloads, search, and deletion. The backend is not configured until a Supabase project is connected and the SQL setup is run.
+## Live app
+After the repository's existing GitHub Pages workflow finishes publishing, open:
+https://alihaeri742-beep.github.io/Ali/file-space/
 
-## Setup
-1. Create or choose a dedicated Supabase project.
-2. In the Supabase SQL Editor, run all of supabase-setup.sql.
-3. In Project Settings / Connect, copy the Project URL and the publishable key (or legacy anon key).
-4. Open the app, press the gear icon, and paste those two values.
-5. Create an account and sign in.
+## Backend status
+The dedicated Supabase project is already created and connected in the app. Its private storage bucket, database tables, and row-level security policies are installed. The browser app uses only the public publishable key; no service-role or secret key is stored in this repository.
 
-Never use a service_role key or any secret key in this browser app or public repository. The publishable key is intended for browser use because all data and Storage operations are protected by RLS policies.
+## Features
+- Email/password account registration and sign-in
+- Conversation-named folders
+- Upload multiple files of different types
+- Search folders, download files, and delete files
+- Private storage with per-user access policies
+- Responsive Persian RTL layout for tablets and phones
 
-## GitHub Pages
-The app lives in the file-space/ subdirectory of the existing repository. To publish it, configure Pages to deploy from the repository root and use the path:
-https://OWNER.github.io/REPOSITORY/file-space/
-If the repository uses a custom domain or a different Pages source, adjust accordingly.
+## First use
+1. Open the live app.
+2. Create an account using your email and a password.
+3. Sign in, then create a folder named after the conversation.
+4. Open the folder and upload your files.
 
 ## Important limitation
-This website is a private storage interface for the signed-in account. It does not automatically give ChatGPT direct access to the stored files. To share a file with ChatGPT, download it from this site and attach it in the conversation unless a separately authorized connector/transfer service is built later.
+This version is a private storage interface for the signed-in account. ChatGPT does not yet have a direct connector to read or upload files in this storage automatically. To share a file with ChatGPT, download it from File Space and attach it to the conversation. A separate secure transfer integration is needed for direct assistant-to-site uploads.
